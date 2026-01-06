@@ -1,0 +1,19 @@
+# --- System Files ---
+*.pt
+*.weights
+.venv/
+__pycache__/
+.idea/
+.vscode/
+
+# --- Large Media Files ---
+# We want to keep the code, but not the 1GB of driving videos
+videos/
+*.mp4
+*.avi
+
+# --- Generated Output ---
+# You might want to keep the demo video, but if you re-record often, ignore it
+# Remove the line below if you WANT to upload your result video
+VisionDrive_Demo.mp4
+
