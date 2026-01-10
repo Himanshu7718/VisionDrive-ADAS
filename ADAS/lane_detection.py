@@ -61,45 +61,46 @@ def draw_lanes(frame, left_line, right_line):
         x_bottom = int(x1 + (y_bottom - y1) / slope * (x2 - x1)) if slope != 0 else x1
         return (int(x_bottom), int(y_bottom))
 
+    # --- DYNAMIC ROI CALCULATION ---
+    # If detection fails, default to a safe central lane
     if np.all(left_line == 0):
-        left_bottom = (frame.shape[1] // 4, height)
+        left_bottom = (int(frame.shape[1] * 0.20), height)  # Default Left
     else:
         left_bottom = extend_line(left_line)
 
     if np.all(right_line == 0):
-        right_bottom = (3 * frame.shape[1] // 4, height)
+        right_bottom = (int(frame.shape[1] * 0.80), height)  # Default Right
     else:
         right_bottom = extend_line(right_line)
 
     lane_center_x = (left_bottom[0] + right_bottom[0]) // 2
-    left_top = (left_bottom[0], int(height * 0.6))
-    right_top = (right_bottom[0], int(height * 0.6))
 
+    # Define Top Points (Horizon)
+    left_top = (left_bottom[0] + int((frame.shape[1] / 2 - left_bottom[0]) * 0.45), int(height * 0.65))
+    right_top = (right_bottom[0] - int((right_bottom[0] - frame.shape[1] / 2) * 0.45), int(height * 0.65))
+
+    # Create the Polygon (BL, TL, TR, BR)
     pts = np.array([left_bottom, left_top, right_top, right_bottom], np.int32)
+
     overlay = frame.copy()
-    cv2.fillPoly(overlay, [pts], (0, 255, 0))
-    result = cv2.addWeighted(frame, 0.8, overlay, 0.2, 0)
-    cv2.line(result, (lane_center_x, height), (lane_center_x, int(height // 2)), (255, 255, 0), 4)
-    return result, lane_center_x
+    # We return 'pts' so the main script can use this EXACT shape for collision logic
+    return overlay, lane_center_x, pts
 
 
 def detect_lanes(frame):
-    # 1. Run your original logic
     roi = get_road_roi(frame)
     edges = preprocess(roi)
     left_line_arr, right_line_arr = detect_lane_lines(edges)
-    overlay, lane_center_x = draw_lanes(frame, left_line_arr, right_line_arr)
 
-    # 2. ADAPTER: Convert outputs for adas_main.py compatibility
+    # Now retrieving 'lane_poly' (the points)
+    overlay, lane_center_x, lane_poly = draw_lanes(frame, left_line_arr, right_line_arr)
 
-    # Calculate Offset (Car Center - Lane Center)
     frame_center = frame.shape[1] // 2
     offset = lane_center_x - frame_center
 
-    # Helper to convert [x1,y1,x2,y2] -> [(x1,y1), (x2,y2)]
     def format_line(line):
         if np.all(line == 0): return None
         return [(int(line[0]), int(line[1])), (int(line[2]), int(line[3]))]
 
-    # Return 4 values: Image, Left Line, Right Line, Offset
-    return overlay, format_line(left_line_arr), format_line(right_line_arr), offset
+    # Return 5 items now (added lane_poly)
+    return overlay, format_line(left_line_arr), format_line(right_line_arr), offset, lane_poly
