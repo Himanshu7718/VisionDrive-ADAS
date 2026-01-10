@@ -1,4 +1,5 @@
 # --- System Files ---
+*.rar
 *.pt
 *.weights
 .venv/
