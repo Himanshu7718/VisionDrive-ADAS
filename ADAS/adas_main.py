@@ -5,7 +5,7 @@ import lane_detection
 from my_tracker import Tracker
 
 VIDEO_PATH = r"C:\VisionDrive Project\Test\Test\6.mp4"
-MODEL_PATH = r"C:\VisionDrive Project\ADAS\Yolo-Weights\yolov8n.pt"
+MODEL_PATH = "yolov8n.pt"
 OUTPUT_FILENAME = "VisionDrive_Demo.mp4"
 RESIZE_W, RESIZE_H = 1280, 720
 AREA_THRES_HIGH = 25000
